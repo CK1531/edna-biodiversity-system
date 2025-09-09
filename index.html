@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eDNA Biodiversity Assessment System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        .panel h2 {
+            color: #444;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9ff;
+        }
+        
+        .upload-area:hover {
+            background: #e8ebff;
+            border-color: #764ba2;
+        }
+        
+        .upload-area.dragover {
+            background: #d8dcff;
+            transform: scale(1.02);
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        .button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin: 10px 5px;
+        }
+        
+        .button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .sequence-preview {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            margin: 15px 0;
+            max-height: 200px;
+            overflow-y: auto;
+            word-break: break-all;
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .species-card {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.3s;
+        }
+        
+        .species-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .species-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .confidence {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .chart-container {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 10px;
+        }
+        
+        .diversity-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .metric-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .tab-container {
+            margin-top: 20px;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 0 10px 10px 10px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .phylo-tree {
+            margin: 20px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+        }
+        
+        .tree-node {
+            margin-left: 20px;
+            padding: 5px;
+            border-left: 2px solid #ddd;
+        }
+        
+        .quality-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        
+        .quality-high { background: #4caf50; }
+        .quality-medium { background: #ff9800; }
+        .quality-low { background: #f44336; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧬 eDNA Biodiversity Assessment System</h1>
+            <p class="subtitle">Advanced AI-powered taxonomy identification and biodiversity analysis from environmental DNA</p>
+        </div>
+        
+        <div class="main-grid">
+            <!-- Input Panel -->
+            <div class="panel">
+                <h2>📥 Data Input</h2>
+                <div class="upload-area" id="uploadArea">
+                    <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#667eea" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <p style="margin-top: 15px; color: #666;">Drop FASTA/FASTQ files here or click to browse</p>
+                    <p style="font-size: 12px; color: #999; margin-top: 10px;">Supported: .fasta, .fa, .fastq, .fq</p>
+                </div>
+                <input type="file" id="fileInput" accept=".fasta,.fa,.fastq,.fq" multiple>
+                
+                <div class="button-group" style="margin-top: 20px;">
+                    <button class="button" onclick="loadSampleData()">Load Sample Data</button>
+                    <button class="button" onclick="processSequences()" id="processBtn" disabled>Process Sequences</button>
+                </div>
+                
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress-fill" id="progressFill">0%</div>
+                </div>
+                
+                <div id="sequencePreview" class="sequence-preview" style="display: none;"></div>
+            </div>
+            
+            <!-- Analysis Panel -->
+            <div class="panel">
+                <h2>🔬 Analysis Settings</h2>
+                
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 5px; color: #666;">Analysis Method:</label>
+                    <select id="analysisMethod" style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ddd;">
+                        <option value="blast">BLAST Similarity Search</option>
+                        <option value="kmer">K-mer Based Classification</option>
+                        <option value="ml">Machine Learning (CNN)</option>
+                        <option value="hybrid">Hybrid Approach</option>
+                    </select>
+                </div>
+                
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 5px; color: #666;">Database:</label>
+                    <select id="database" style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ddd;">
+                        <option value="ncbi">NCBI GenBank</option>
+                        <option value="bold">BOLD Systems</option>
+                        <option value="silva">SILVA (16S/18S)</option>
+                        <option value="custom">Custom Database</option>
+                    </select>
+                </div>
+                
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 5px; color: #666;">Confidence Threshold:</label>
+                    <input type="range" id="confidenceThreshold" min="0" max="100" value="80" style="width: 100%;">
+                    <span id="thresholdValue">80%</span>
+                </div>
+                
+                <div style="margin-bottom: 20px;">
+                    <label style="display: flex; align-items: center;">
+                        <input type="checkbox" id="qualityFilter" checked style="margin-right: 10px;">
+                        Enable Quality Filtering
+                    </label>
+                </div>
+                
+                <div class="chart-container">
+                    <canvas id="qualityChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Results Panel -->
+        <div class="panel">
+            <h2>📊 Results & Biodiversity Metrics</h2>
+            
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('taxonomy')">Taxonomy</div>
+                <div class="tab" onclick="switchTab('diversity')">Diversity Indices</div>
+                <div class="tab" onclick="switchTab('visualization')">Visualization</div>
+                <div class="tab" onclick="switchTab('export')">Export</div>
+            </div>
+            
+            <div class="tab-content active" id="taxonomyTab">
+                <h3>Identified Species</h3>
+                <div id="speciesResults" class="results-grid"></div>
+                <div id="phyloTree" class="phylo-tree" style="display: none;"></div>
+            </div>
+            
+            <div class="tab-content" id="diversityTab">
+                <h3>Biodiversity Metrics</h3>
+                <div class="diversity-metrics" id="diversityMetrics"></div>
+                <canvas id="diversityChart" style="margin-top: 20px;"></canvas>
+            </div>
+            
+            <div class="tab-content" id="visualizationTab">
+                <h3>Interactive Visualizations</h3>
+                <canvas id="abundanceChart"></canvas>
+                <div id="heatmap" style="margin-top: 20px;"></div>
+            </div>
+            
+            <div class="tab-content" id="exportTab">
+                <h3>Export Results</h3>
+                <button class="button" onclick="exportJSON()">Export as JSON</button>
+                <button class="button" onclick="exportCSV()">Export as CSV</button>
+                <button class="button" onclick="exportReport()">Generate PDF Report</button>
+                <button class="button" onclick="exportBiom()">Export BIOM Format</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script>
+        // Global variables
+        let sequences = [];
+        let analysisResults = null;
+        let charts = {};
+        
+        // DNA sequence processing utilities
+        const DNAUtils = {
+            // Generate random DNA sequence for demo
+            generateRandomSequence(length) {
+                const bases = ['A', 'T', 'G', 'C'];
+                return Array.from({length}, () => bases[Math.floor(Math.random() * 4)]).join('');
+            },
+            
+            // Calculate GC content
+            calculateGCContent(sequence) {
+                const gc = (sequence.match(/[GC]/gi) || []).length;
+                return (gc / sequence.length * 100).toFixed(2);
+            },
+            
+            // Generate k-mers
+            generateKmers(sequence, k = 3) {
+                const kmers = {};
+                for (let i = 0; i <= sequence.length - k; i++) {
+                    const kmer = sequence.substr(i, k);
+                    kmers[kmer] = (kmers[kmer] || 0) + 1;
+                }
+                return kmers;
+            },
+            
+            // Simple quality score for demo
+            calculateQuality(sequence) {
+                const gc = this.calculateGCContent(sequence);
+                if (gc >= 40 && gc <= 60) return 'high';
+                if (gc >= 30 && gc <= 70) return 'medium';
+                return 'low';
+            }
+        };
+        
+        // Simulated taxonomy database
+        const TaxonomyDB = {
+            species: [
+                {name: 'Escherichia coli', kingdom: 'Bacteria', phylum: 'Proteobacteria', class: 'Gammaproteobacteria'},
+                {name: 'Bacillus subtilis', kingdom: 'Bacteria', phylum: 'Firmicutes', class: 'Bacilli'},
+                {name: 'Saccharomyces cerevisiae', kingdom: 'Fungi', phylum: 'Ascomycota', class: 'Saccharomycetes'},
+                {name: 'Arabidopsis thaliana', kingdom: 'Plantae', phylum: 'Tracheophyta', class: 'Magnoliopsida'},
+                {name: 'Drosophila melanogaster', kingdom: 'Animalia', phylum: 'Arthropoda', class: 'Insecta'},
+                {name: 'Caenorhabditis elegans', kingdom: 'Animalia', phylum: 'Nematoda', class: 'Chromadorea'},
+                {name: 'Mus musculus', kingdom: 'Animalia', phylum: 'Chordata', class: 'Mammalia'},
+                {name: 'Danio rerio', kingdom: 'Animalia', phylum: 'Chordata', class: 'Actinopterygii'},
+                {name: 'Streptococcus pneumoniae', kingdom: 'Bacteria', phylum: 'Firmicutes', class: 'Bacilli'},
+                {name: 'Candida albicans', kingdom: 'Fungi', phylum: 'Ascomycota', class: 'Saccharomycetes'}
+            ],
+            
+            identifySpecies(sequence) {
+                // Simulated identification with random confidence
+                const species = this.species[Math.floor(Math.random() * this.species.length)];
+                const confidence = 70 + Math.random() * 30;
+                return {...species, confidence: confidence.toFixed(2)};
+            }
+        };
+        
+        // File handling
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+        
+        function handleFiles(files) {
+            // Simulate file processing
+            sequences = [];
+            for (let file of files) {
+                // In real implementation, parse actual FASTA/FASTQ
+                for (let i = 0; i < 10; i++) {
+                    sequences.push({
+                        id: `seq_${Date.now()}_${i}`,
+                        sequence: DNAUtils.generateRandomSequence(300),
+                        quality: Math.random() > 0.3 ? 'high' : 'medium'
+                    });
+                }
+            }
+            
+            displaySequencePreview();
+            document.getElementById('processBtn').disabled = false;
+        }
+        
+        function loadSampleData() {
+            sequences = [];
+            for (let i = 0; i < 20; i++) {
+                sequences.push({
+                    id: `sample_seq_${i}`,
+                    sequence: DNAUtils.generateRandomSequence(250 + Math.floor(Math.random() * 500)),
+                    quality: ['high', 'medium', 'low'][Math.floor(Math.random() * 3)]
+                });
+            }
+            
+            displaySequencePreview();
+            document.getElementById('processBtn').disabled = false;
+        }
+        
+        function displaySequencePreview() {
+            const preview = document.getElementById('sequencePreview');
+            preview.style.display = 'block';
+            preview.innerHTML = `
+                <strong>Loaded ${sequences.length} sequences</strong><br>
+                <span style="color: #666;">Sample:</span><br>
+                ${sequences[0] ? `>${sequences[0].id}<br>${sequences[0].sequence.substring(0, 100)}...` : ''}
+            `;
+        }
+        
+        async function processSequences() {
+            const progressBar = document.getElementById('progressBar');
+            const progressFill = document.getElementById('progressFill');
+            progressBar.style.display = 'block';
+            
+            analysisResults = {
+                species: [],
+                diversity: {},
+                quality: {}
+            };
+            
+            // Simulate processing with progress
+            for (let i = 0; i < sequences.length; i++) {
+                const progress = ((i + 1) / sequences.length * 100).toFixed(0);
+                progressFill.style.width = progress + '%';
+                progressFill.textContent = progress + '%';
+                
+                // Identify species
+                const identified = TaxonomyDB.identifySpecies(sequences[i].sequence);
+                analysisResults.species.push(identified);
+                
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            
+            // Calculate diversity metrics
+            calculateDiversityMetrics();
+            
+            // Display results
+            displayResults();
+            
+            progressBar.style.display = 'none';
+        }
+        
+        function calculateDiversityMetrics() {
+            const speciesCounts = {};
+            analysisResults.species.forEach(s => {
+                speciesCounts[s.name] = (speciesCounts[s.name] || 0) + 1;
+            });
+            
+            const total = analysisResults.species.length;
+            const uniqueSpecies = Object.keys(speciesCounts).length;
+            
+            // Shannon diversity index
+            let shannon = 0;
+            Object.values(speciesCounts).forEach(count => {
+                const p = count / total;
+                shannon -= p * Math.log(p);
+            });
+            
+            // Simpson diversity index
+            let simpson = 0;
+            Object.values(speciesCounts).forEach(count => {
+                simpson += (count * (count - 1)) / (total * (total - 1));
+            });
+            
+            analysisResults.diversity = {
+                richness: uniqueSpecies,
+                shannon: shannon.toFixed(3),
+                simpson: (1 - simpson).toFixed(3),
+                evenness: (shannon / Math.log(uniqueSpecies)).toFixed(3)
+            };
+        }
+        
+        function displayResults() {
+            // Display species
+            const speciesContainer = document.getElementById('speciesResults');
+            const speciesCounts = {};
+            
+            analysisResults.species.forEach(s => {
+                speciesCounts[s.name] = speciesCounts[s.name] || {count: 0, data: s};
+                speciesCounts[s.name].count++;
+            });
+            
+            speciesContainer.innerHTML = Object.entries(speciesCounts)
+                .map(([name, info]) => `
+                    <div class="species-card">
+                        <div class="species-name">${name}</div>
+                        <div class="confidence">Abundance: ${info.count}</div>
+                        <div class="confidence">Kingdom: ${info.data.kingdom}</div>
+                        <div class="confidence">Confidence: ${info.data.confidence}%</div>
+                    </div>
+                `).join('');
+            
+            // Display diversity metrics
+            const metricsContainer = document.getElementById('diversityMetrics');
+            metricsContainer.innerHTML = `
+                <div class="metric-card">
+                    <div class="metric-value">${analysisResults.diversity.richness}</div>
+                    <div class="metric-label">Species Richness</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">${analysisResults.diversity.shannon}</div>
+                    <div class="metric-label">Shannon Index</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">${analysisResults.diversity.simpson}</div>
+                    <div class="metric-label">Simpson Index</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">${analysisResults.diversity.evenness}</div>
+                    <div class="metric-label">Evenness</div>
+                </div>
+            `;
+            
+            // Create charts
+            createAbundanceChart();
+            createDiversityChart();
+        }
+        
+        function createAbundanceChart() {
+            const ctx = document.getElementById('abundanceChart');
+            if (!ctx) return;
+            
+            const speciesCounts = {};
+            analysisResults.species.forEach(s => {
+                speciesCounts[s.name] = (speciesCounts[s.name] || 0) + 1;
+            });
+            
+            if (charts.abundance) charts.abundance.destroy();
+            
+            charts.abundance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(speciesCounts),
+                    datasets: [{
+                        data: Object.values(speciesCounts),
+                        backgroundColor: [
+                            '#667eea', '#764ba2', '#f093fb', '#c7f0db',
+                            '#6a0dad', '#ab83a1', '#c76da2', '#f4a6c7',
+                            '#a8e6cf', '#dcedc1'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        },
+                        title: {
+                            display: true,
+                            text: 'Species Abundance Distribution'
+                        }
+                    }
+                }
+            });
+        }
+        
+        function createDiversityChart() {
+            const ctx = document.getElementById('diversityChart');
+            if (!ctx) return;
+            
+            if (charts.diversity) charts.diversity.destroy();
+            
+            charts.diversity = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Richness', 'Shannon', 'Simpson', 'Evenness'],
+                    datasets: [{
+                        label: 'Diversity Metrics',
+                        data: [
+                            analysisResults.diversity.richness / 10,
+                            parseFloat(analysisResults.diversity.shannon),
+                            parseFloat(analysisResults.diversity.simpson),
+                            parseFloat(analysisResults.diversity.evenness)
+                        ],
+                        backgroundColor: 'rgba(102, 126, 234, 0.2)',
+                        borderColor: '#667eea',
+                        pointBackgroundColor: '#667eea'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Biodiversity Profile'
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName + 'Tab').classList.add('active');
+        }
+        
+        // Export functions
+        function exportJSON() {
+            const data = JSON.stringify(analysisResults, null, 2);
+            downloadFile(data, 'edna_results.json', 'application/json');
+        }
+        
+        function exportCSV() {
+            let csv = 'Species,Kingdom,Phylum,Class,Confidence,Count\n';
+            const speciesCounts = {};
+            
+            analysisResults.species.forEach(s => {
+                if (!speciesCounts[s.name]) {
+                    speciesCounts[s.name] = {...s, count: 0};
+                }
+                speciesCounts[s.name].count++;
+            });
+            
+            Object.values(speciesCounts).forEach(s => {
+                csv += `"${s.name}","${s.kingdom}","${s.phylum}","${s.class}",${s.confidence},${s.count}\n`;
+            });
+            
+            downloadFile(csv, 'edna_results.csv', 'text/csv');
+        }
+        
+        function exportReport() {
+            alert('PDF generation would require a backend service or library like jsPDF. For now, use JSON or CSV export.');
+        }
+        
+        function exportBiom() {
+            // Simplified BIOM format
+            const biom = {
+                id: 'eDNA_analysis_' + Date.now(),
+                format: 'Biological Observation Matrix 1.0.0',
+                format_url: 'http://biom-format.org',
+                type: 'OTU table',
+                generated_by: 'eDNA Assessment System',
+                date: new Date().toISOString(),
+                data: analysisResults
+            };
+            
+            downloadFile(JSON.stringify(biom, null, 2), 'edna_results.biom', 'application/json');
+        }
+        
+        function downloadFile(content, filename, contentType) {
+            const blob = new Blob([content], {type: contentType});
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        // Threshold slider
+        document.getElementById('confidenceThreshold').addEventListener('input', (e) => {
+            document.getElementById('thresholdValue').textContent = e.target.value + '%';
+        });
+        
+        // Initialize with sample data on load
+        window.addEventListener('load', () => {
+            // Could initialize with instructions or demo
+        });
+    </script>
+</body>
+</html>
